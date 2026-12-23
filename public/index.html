@@ -269,5 +269,38 @@ Promise.race([pull(),new Promise(r=>setTimeout(r,4000))]).then(async()=>{
   render()});
 setInterval(async()=>{if(dirty||['edit','settings','login','del','profile','addr'].includes(modal))return;if(await pull())render()},15000);
 </script>
+  <style>
+#intro{position:fixed;inset:0;z-index:40;background:#5c0d14;color:#fff6e9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden;transition:opacity .6s,transform .6s}
+#intro.go{opacity:0;transform:translateY(-40px);pointer-events:none}
+#intro svg{position:absolute;bottom:-90px;opacity:.5;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-120vh) rotate(25deg)}}
+#intro .in{position:relative;animation:show 1s ease both}
+@keyframes show{from{opacity:0;transform:translateY(24px)}}
+#intro .logo{width:88px;height:88px;margin:0 auto 18px;border:2px solid #e4b655;border-radius:50%;display:grid;place-items:center;font:700 44px Georgia,serif;color:#e4b655}
+#intro h1{color:#fff6e9;font:700 34px Georgia,serif;letter-spacing:.08em}
+#intro p{margin:10px 0 28px}
+#intro button{background:#e4b655;border:0;color:#3a0a0e;font-weight:700;padding:13px 34px;font-size:16px}
+@media (prefers-reduced-motion:reduce){#intro svg,#intro .in{animation:none}#intro svg{display:none}}
+</style>
+<script>
+(()=>{
+try{if(sessionStorage.getItem('seenIntro'))return}catch(e){}
+const colours=['#c8202b','#1d6b43','#e4b655','#d9748a','#3d6f9e'];
+let boxes='';
+for(let i=0;i<12;i++){
+  const size=34+Math.random()*44;
+  boxes+=`<svg width="${size}" height="${size}" viewBox="0 0 40 40" style="left:${i*8.3}%;animation-duration:${9+Math.random()*9}s;animation-delay:-${Math.random()*14}s"><rect x="5" y="15" width="30" height="22" rx="2" fill="${colours[i%5]}"/><rect x="3" y="11" width="34" height="7" rx="2" fill="${colours[i%5]}"/><path d="M18 11h4v26h-4z" fill="#fff6e9"/><path d="M20 11C10 0 6 11 20 11C34 11 30 0 20 11" fill="none" stroke="#fff6e9" stroke-width="2"/></svg>`;
+}
+const d=document.createElement('div');
+d.id='intro';
+d.innerHTML=boxes+'<div class="in"><div class="logo">T</div><h1>THEODORE. CO</h1><p>Ready-made gift boxes, wrapped with love</p><button>Shop now</button></div>';
+document.body.appendChild(d);
+d.querySelector('button').onclick=()=>{
+  d.classList.add('go');
+  try{sessionStorage.setItem('seenIntro','1')}catch(e){}
+  setTimeout(()=>d.remove(),600);
+};
+})();
+</script>
 </body>
 </html>  
