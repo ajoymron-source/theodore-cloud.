@@ -248,6 +248,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&modal==='login'){e.p
 root.innerHTML='<p class="empty">Loading…</p>';
 Promise.race([pull(),new Promise(r=>setTimeout(r,4000))]).then(()=>render());
 setInterval(async()=>{if(dirty||['edit','settings','login','del'].includes(modal))return;if(await pull())render()},15000);
+</script>
 <style>
 body{font-size:14px}.wrap{max-width:900px;padding:14px}h1,.drawer h2{font-family:system-ui,sans-serif;font-size:20px;color:var(--ink)}
 .tag{font-size:13px}button,a.btn{font-size:14px;padding:8px 13px;border-radius:999px}
