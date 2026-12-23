@@ -248,6 +248,69 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&modal==='login'){e.p
 root.innerHTML='<p class="empty">Loading…</p>';
 Promise.race([pull(),new Promise(r=>setTimeout(r,4000))]).then(()=>render());
 setInterval(async()=>{if(dirty||['edit','settings','login','del'].includes(modal))return;if(await pull())render()},15000);
+<style>
+body{font-size:14px}.wrap{max-width:900px;padding:14px}h1,.drawer h2{font-family:system-ui,sans-serif;font-size:20px;color:var(--ink)}
+.tag{font-size:13px}button,a.btn{font-size:14px;padding:8px 13px;border-radius:999px}
+.hero{padding:16px;margin-bottom:20px;border-radius:18px}.hero h2{font:700 20px/1.2 system-ui,sans-serif}.hero p{font-size:13px}.hero svg{width:160px;flex-basis:160px}
+.sec{font:700 17px system-ui,sans-serif;color:var(--ink)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{padding:10px;gap:5px;border-top:1px solid var(--line)}.card h3{font-size:14px}.card p{font-size:12px}
+.ico{font-size:36px;padding:14px 0}.ico.pic{padding:0}.ico img{height:120px}.price{font-size:15px}.card .row{flex-wrap:wrap}
+.drawer .sub{margin-left:18px}select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+</style>
+<script>
+(()=>{
+const CATS=['Birthday','Wedding','Party','Anniversary','Baby shower'];
+let cat='',open=false,me=null,pendingCat=null;
+const store={get:k=>{try{return sessionStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch(e){}}};
+let phone=store.get('gbPhone'),userPin=store.get('gbUser');
+if(admin&&!phone){admin=false;adminPin=''}
+const account=async b=>{try{const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return await r.json()}catch(e){return{ok:false,error:'Cannot reach the server.'}}};
+const fill=p=>{me=p;Object.assign(cust,p,{phone})};
+if(phone&&userPin)account({action:'login',phone,pin:userPin}).then(r=>{if(r.ok){fill(r.profile);render()}});
+
+const oApi=api;api=b=>oApi({...b,phone});
+const oCommit=commit;commit=()=>{if(pendingCat){const p=editId?S.products.find(x=>x.id===pendingCat.id):S.products[S.products.length-1];if(p)p.cat=pendingCat.cat;pendingCat=null}return oCommit()};
+
+const field=(id,label,v,x='')=>'<label>'+label+'</label><input id="'+id+'" value="'+esc(v||'')+'" '+x+'>';
+const wrap=b=>'<div class="ov" data-a="ovl"><div class="modal">'+b+(err?'<div class="err">'+esc(err)+'</div>':'')+'</div></div>';
+const oModal=modalHtml;
+modalHtml=()=>{
+  if(modal==='menu')return'<div class="ov side" data-a="ovl"><div class="drawer"><h2>'+esc(S.shop)+'</h2><button data-a="cat" data-id="">🎁 All products</button><button data-a="cats">📂 Categories '+(open?'▴':'▾')+'</button>'
+    +(open?CATS.map(c=>'<button class="sub" data-a="cat" data-id="'+c+'">'+c+'</button>').join(''):'')
+    +'<button data-a="cart">🛒 My cart</button>'+(admin?'<hr><button data-a="add">＋ Add product</button><button data-a="settings">⚙️ Settings</button>':me?'<button data-a="profile">👤 My profile</button>':'')
+    +'<hr><button data-a="'+(admin||me?'logout">Log out':'login">👤 Log in')+'</button></div></div>';
+  if(modal==='login')return wrap('<h2>Log in</h2>'+field('u-phone','Phone number','','type="tel" autofocus')+field('pin','PIN','','type="password" inputmode="numeric" maxlength="12"')
+    +'<div class="acts"><button data-a="close">Cancel</button><button data-a="signup">Create account</button><button class="pri" data-a="dologin">Log in</button></div>');
+  if(modal==='profile')return wrap('<h2>My profile</h2><p class="note">Phone: '+esc(phone)+'</p>'+field('p-name','Full name',me.name)+field('p-line1','House, building, street',me.line1)+field('p-area','Area or landmark',me.area)+field('p-city','City',me.city)+field('p-state','State',me.state)+field('p-pin','PIN code',me.pin,'inputmode="numeric" maxlength="6"')
+    +'<div class="acts"><button data-a="close">Close</button><button class="pri" data-a="savep">Save</button></div>');
+  let h=oModal();
+  if(modal==='edit'){const p=S.products.find(x=>x.id===editId)||{};h=h.replace('<label>Short description','<label>Category</label><select id="f-cat"><option value="">None</option>'+CATS.map(c=>'<option'+(p.cat===c?' selected':'')+'>'+c+'</option>').join('')+'</select><label>Short description')}
+  return h;
+};
+const oRender=render;
+render=()=>{oRender();if(!cat)return;const t=root.querySelector('.sec');let n=0;root.querySelectorAll('.grid .card').forEach((c,i)=>{const ok=S.products[i].cat===cat;c.style.display=ok?'':'none';if(ok)n++});if(t)t.textContent=cat+(n?' gifts':': nothing here yet')};
+
+window.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+  if(a==='saveprod'){pendingCat={id:editId,cat:val('f-cat')};return}
+  if(!['cat','cats','profile','dologin','signup','savep','logout'].includes(a))return;
+  e.stopPropagation();err='';
+  if(a==='cat'){cat=t.dataset.id;modal=null}
+  else if(a==='cats')open=!open;
+  else if(a==='profile')modal='profile';
+  else if(a==='logout'){admin=false;adminPin=userPin=phone='';me=null;modal=null;for(const k in cust)cust[k]='';['gbPin','gbUser','gbPhone'].forEach(k=>store.set(k,''))}
+  else if(a==='savep'){const profile={name:val('p-name'),line1:val('p-line1'),area:val('p-area'),city:val('p-city'),state:val('p-state'),pin:val('p-pin')};
+    const r=await account({action:'save',phone,pin:userPin,profile});if(r.ok){fill(r.profile);modal=null;return toast('Profile saved')}err=r.error;fill(profile)}
+  else{const ph=val('u-phone').replace(/\D/g,'').slice(-10),pin=val('pin');
+    const r=await account({action:a==='signup'?'signup':'login',phone:ph,pin});
+    if(!r.ok)err=r.error;
+    else{phone=ph;store.set('gbPhone',ph);modal=null;
+      if(r.admin){admin=true;adminPin=pin;store.set('gbPin',pin)}else{userPin=pin;store.set('gbUser',pin);fill(r.profile)}}}
+  render();
+},true);
+render();
+})();
 </script>
 </body>
 </html>
