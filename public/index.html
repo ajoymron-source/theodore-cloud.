@@ -921,26 +921,23 @@ document.getElementById('goBtn').onclick=function(){
   wrap.style.top='50%';
   wrap.style.width='190px';
   wrap.style.height='190px';
-  setTimeout(()=>{wrap.querySelector('.mini-shop').style.display='none';wrap.classList.add('open')},400);
+  setTimeout(()=>{wrap.querySelector('.mini-shop').style.display='none';wrap.classList.add('open')},300);
   setTimeout(()=>{
     window.scrollTo(0,0);
-    const v=document.createElement('div');
-    v.style.cssText='position:fixed;inset:0;z-index:41;overflow:hidden;background:var(--bg);pointer-events:none;opacity:0';
-    document.querySelectorAll('body>.garland,body>.wrap').forEach(el=>v.appendChild(el.cloneNode(true)));
-    const s=150/window.innerWidth;
-    v.style.transform='translateY('+(0.3*window.innerHeight*s)+'px) scale('+s+')';
-    v.style.clipPath='inset(0 0 60% 0 round 40px)';
+    const W=window.innerWidth,H=window.innerHeight;
+    const left=W/2-74,top=H/2-60,w=148,h=122,s=w/W;
+    const v=document.createElement('div'),c=document.createElement('div');
+    v.style.cssText='position:fixed;left:0;top:0;width:'+W+'px;height:'+H+'px;z-index:41;overflow:hidden;pointer-events:none';
+    c.style.cssText='position:absolute;inset:0;overflow:hidden;background:var(--bg);transform-origin:0 0';
+    document.querySelectorAll('body>.garland,body>.wrap').forEach(el=>c.appendChild(el.cloneNode(true)));
+    v.appendChild(c);
     document.body.appendChild(v);
-    void v.offsetWidth;
-    v.style.transition='opacity .3s';
-    v.style.opacity='1';
-    setTimeout(()=>{
-      v.style.transition='transform 1s cubic-bezier(.65,0,.35,1),clip-path 1s cubic-bezier(.65,0,.35,1)';
-      v.style.transform='translateY(0) scale(1)';
-      v.style.clipPath='inset(0 0 0 0 round 0px)';
-    },500);
-    setTimeout(()=>{d.remove();v.remove()},1550);
-  },900);
+    const hole='inset('+top+'px '+(W-left-w)+'px '+(H-top-h)+'px '+left+'px round 12px)';
+    const at=y=>'translate('+left+'px,'+y+'px) scale('+s+')';
+    const opt={duration:1600,fill:'both',easing:'linear'};
+    v.animate([{clipPath:hole},{clipPath:hole,offset:.35,easing:'cubic-bezier(.65,0,.35,1)'},{clipPath:'inset(0px 0px 0px 0px round 0px)'}],opt);
+    c.animate([{transform:at(top+h),easing:'ease-out'},{transform:at(top),offset:.35,easing:'cubic-bezier(.65,0,.35,1)'},{transform:'translate(0px,0px) scale(1)'}],opt).onfinish=()=>{d.remove();v.remove()};
+  },380);
 };
 })();
 </script>
