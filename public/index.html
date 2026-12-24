@@ -982,6 +982,56 @@ window.addEventListener('click',async e=>{
   busy=false;render();
 },true);
 })();
-</script>  
+</script> 
+  <script>
+(()=>{
+let orders=null,mine=null,placed=null,busy=false;
+const line=(o)=>o.items.map(i=>'<div class="li"><span>'+i.q+' × '+esc(i.name)+'</span><b>'+esc(o.currency)+(i.price*i.q).toFixed(2)+'</b></div>').join('')+'<div class="li"><b>Total</b><b>'+esc(o.currency)+o.total.toFixed(2)+'</b></div>';
+const addr=c=>esc(c.name)+' · <a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a><br>'+esc([c.line1,c.area,c.city,c.state,c.pin].filter(Boolean).join(', '));
+const wrap=b=>'<div class="ov" data-a="ovl"><div class="modal">'+b+'</div></div>';
+
+const oPay=payHtml;
+payHtml=()=>oPay()+'<div class="pay"><b>3. After paying, place your order</b><label for="utr">UPI transaction ID (from your UPI app)</label><input id="utr" inputmode="numeric" maxlength="30">'+(err?'<div class="err">'+esc(err)+'</div>':'')+'<button class="pri" data-a="placeorder" style="margin-top:10px">I have paid, place order</button></div>';
+
+const oModal=modalHtml;
+const card=o=>'<div class="pay"><b>'+esc(o.id)+'</b> <span class="note">'+esc(new Date(o.time).toLocaleString('en-IN'))+'</span><p>Status: <b>'+esc(o.status==='Payment to verify'?'Checking your payment':o.status)+'</b></p>'+line(o)+'</div>';
+modalHtml=()=>{
+  if(modal==='mine')return wrap('<h2>My orders</h2>'+(err?'<div class="err">'+esc(err)+'</div>':!mine?'<p class="note">Loading…</p>':!mine.length?'<p class="note">No orders yet.</p>':mine.map(card).join(''))+'<div class="acts"><button data-a="mine">Refresh</button><button data-a="close">Close</button></div>');
+  if(modal==='done')return wrap('<h2>✅ Order placed</h2><p>Order ID: <b>'+esc(placed.id)+'</b><br><span class="note">We will confirm once your payment is verified. Take a screenshot of this.</span></p>'+line(placed)+'<p class="note">'+addr(placed.customer)+'</p><div class="acts"><button class="pri" data-a="close">Done</button></div>');
+  if(modal==='orders')return wrap('<h2>Orders</h2>'+(err?'<div class="err">'+esc(err)+'</div>':!orders?'<p class="note">Loading…</p>':!orders.length?'<p class="note">No orders yet.</p>':orders.map(o=>'<div class="pay"><b>'+esc(o.id)+'</b> <span class="note">'+esc(new Date(o.time).toLocaleString('en-IN'))+'</span><p class="note">'+addr(o.customer)+'</p>'+line(o)+'<p class="note">UPI ID ref: '+esc(o.utr||'not given')+'<br>Status: <b>'+esc(o.status)+'</b></p><div class="btns">'+['Paid','Delivered'].map(s=>'<button data-a="ordstat" data-id="'+esc(o.id)+'" data-s="'+s+'">Mark '+s.toLowerCase()+'</button>').join('')+'</div></div>').join(''))+'<div class="acts"><button data-a="orders">Refresh</button><button data-a="close">Close</button></div>');
+  const h=oModal();
+  if(modal!=='menu')return h;
+  if(admin)return h.replace('<button data-a="add">','<button data-a="orders">📦 Orders</button><button data-a="add">');
+  return me?h.replace('<button data-a="profile">','<button data-a="mine">📦 My orders</button><button data-a="profile">'):h;
+};
+
+window.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a;
+  if(!['placeorder','orders','ordstat','mine'].includes(a))return;
+  e.stopPropagation();
+  if(busy)return;
+  busy=true;err='';
+  if(a==='placeorder'){
+    const utr=val('utr').trim();
+    if(utr.length<6){err='Please enter the transaction ID shown in your UPI app.'}
+    else{t.disabled=true;
+      const r=await post('/api/order',{items:cartItems().map(({p,q})=>({id:p.id,q})),customer:{...cust},utr,account:me?{phone,pin:userPin}:null});
+      if(r.ok){placed=r.order;cart={};modal='done'}else err=r.error||'Could not place the order. Please try again.'}
+  }else if(a==='mine'){
+    modal='mine';mine=null;render();
+    const r=await post('/api/account',{action:'orders',phone,pin:userPin});
+    if(r.ok)mine=r.orders;else err=r.error||'Could not load your orders.'
+  }else{
+    if(a==='orders'){modal='orders';orders=null;render()}
+    const r=await post('/api/orders',a==='orders'?{phone,pin:adminPin}:{phone,pin:adminPin,action:'status',id:t.dataset.id,status:t.dataset.s});
+    if(!r.ok)err=r.error||'Could not load orders.';
+    else if(r.orders)orders=r.orders;
+    else orders=orders.map(o=>o.id===r.order.id?r.order:o);
+  }
+  busy=false;render();
+},true);
+})();
+</script>
 </body>
 </html>
