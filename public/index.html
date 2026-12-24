@@ -921,10 +921,26 @@ document.getElementById('goBtn').onclick=function(){
   wrap.style.top='50%';
   wrap.style.width='190px';
   wrap.style.height='190px';
-  setTimeout(()=>wrap.classList.add('open'),400);
-  setTimeout(()=>wrap.classList.add('zoom'),1500);
-  setTimeout(()=>d.classList.add('fade'),2100);
-  setTimeout(()=>d.remove(),2500);
+  setTimeout(()=>{wrap.querySelector('.mini-shop').style.display='none';wrap.classList.add('open')},400);
+  setTimeout(()=>{
+    window.scrollTo(0,0);
+    const v=document.createElement('div');
+    v.style.cssText='position:fixed;inset:0;z-index:41;overflow:hidden;background:var(--bg);pointer-events:none;opacity:0';
+    document.querySelectorAll('body>.garland,body>.wrap').forEach(el=>v.appendChild(el.cloneNode(true)));
+    const s=150/window.innerWidth;
+    v.style.transform='translateY('+(0.3*window.innerHeight*s)+'px) scale('+s+')';
+    v.style.clipPath='inset(0 0 60% 0 round 40px)';
+    document.body.appendChild(v);
+    void v.offsetWidth;
+    v.style.transition='opacity .3s';
+    v.style.opacity='1';
+    setTimeout(()=>{
+      v.style.transition='transform 1s cubic-bezier(.65,0,.35,1),clip-path 1s cubic-bezier(.65,0,.35,1)';
+      v.style.transform='translateY(0) scale(1)';
+      v.style.clipPath='inset(0 0 0 0 round 0px)';
+    },500);
+    setTimeout(()=>{d.remove();v.remove()},1550);
+  },900);
 };
 })();
 </script>
