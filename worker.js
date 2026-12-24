@@ -36,6 +36,15 @@ async function newOrder(b,env,ctx){
     time:now,items,total:items.reduce((a,i)=>a+i.price*i.q,0),currency:shop.currency||"₹",customer,utr:str(b.utr,30),status:"Payment to verify"};
   const key="order:"+String(1e13-now)+":"+order.id; // newest first
   await env.SHOP.put(key,JSON.stringify(order));
+  // link the order to the customer's account, only if their PIN checks out
+  const ap=phone10(b.account?.phone);
+  if(ap.length===10&&!(await locked(env,ap))){
+    const u=await env.SHOP.get("user:"+ap,{type:"json"});
+    if(u){
+      if(await same(await pinHash(String(b.account.pin??""),u.salt),u.hash)){u.orders=[key,...(u.orders||[])].slice(0,20);await env.SHOP.put("user:"+ap,JSON.stringify(u))}
+      else await fail(env,ap);
+    }
+  }
   if(env.TG_TOKEN&&env.TG_CHAT){
     const text="New order "+order.id+"\n"+items.map(i=>i.q+" x "+i.name).join("\n")+"\nTotal: "+order.currency+order.total.toFixed(2)+"\n"+customer.name+", "+customer.phone+"\n"+[customer.line1,customer.area,customer.city,customer.state,customer.pin].filter(Boolean).join(", ");
     ctx.waitUntil(fetch("https://api.telegram.org/bot"+env.TG_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TG_CHAT,text})}).catch(()=>{}));
@@ -87,6 +96,10 @@ async function handle(request,env,path,ctx){
     u={salt,hash:await pinHash(pin,salt)};
     await env.SHOP.put(key,JSON.stringify(u));
   }else if(!(await same(await pinHash(pin,u.salt),u.hash)))return wrong();
+  if(b.action==="orders"){
+    const orders=(await Promise.all((u.orders||[]).map(k=>env.SHOP.get(k,{type:"json"})))).filter(Boolean);
+    return json({ok:true,orders});
+  }
   if(b.action==="save"){
     const d=b.profile||{};
     Object.assign(u,{name:str(d.name,80),line1:str(d.line1,200),area:str(d.area,100),city:str(d.city,60),state:str(d.state,60),zip:str(d.pin,6)});
